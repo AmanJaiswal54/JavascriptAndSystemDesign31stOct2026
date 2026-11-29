@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Express Server-Sent Events (SSE)</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 540px;
+      margin: 40px auto;
+      color: #1e293b;
+    }
+
+    .controls {
+      margin-bottom: 14px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: 1px solid #64748b;
+      background: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #f1f5f9;
+    }
+
+    #status {
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    #log {
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 14px;
+      border-radius: 6px;
+      height: 280px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+  <h2>Server-Sent Events Stream</h2>
+
+  <div class="controls">
+    <button onclick="connect()">Connect</button>
+    <button onclick="disconnect()">Disconnect</button>
+    <span id="status">Status: Disconnected</span>
+  </div>
+
+  <div id="log"></div>
+
+  <script>
+    let eventSource = null;
+    const logDiv = document.getElementById('log');
+    const statusSpan = document.getElementById('status');
+
+    function appendLog(text) {
+      const line = document.createElement('div');
+      line.textContent = text;
+      logDiv.prepend(line);
+    }
+
+    function connect() {
+      if (eventSource) return;
+
+      // Open persistent HTTP stream to /events
+      eventSource = new EventSource('/events');
+
+      eventSource.onopen = () => {
+        statusSpan.textContent = 'Status: Connected (Streaming)';
+        statusSpan.style.color = '#16a34a';
+      };
+
+      // Fires whenever the server writes a `data: ...` frame
+      eventSource.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        appendLog(JSON.stringify(data));
+      };
+
+      // EventSource automatically tries to reconnect on network drops
+      eventSource.onerror = () => {
+        statusSpan.textContent = 'Status: Connection lost / Reconnecting...';
+        statusSpan.style.color = '#d97706';
+      };
+    }
+
+    function disconnect() {
+      if (!eventSource) return;
+      eventSource.close();
+      eventSource = null;
+      statusSpan.textContent = 'Status: Disconnected';
+      statusSpan.style.color = '#dc2626';
+      appendLog('--- Stream closed by client ---');
+    }
+
+    // Start streaming on page load
+    connect();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HTTP Cache Testing Suite</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 30px; line-height: 1.5; color: #1e293b; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 20px; }
+    .card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; background: #fafafa; }
+    button { padding: 8px 14px; font-weight: 600; cursor: pointer; border-radius: 6px; border: 1px solid #64748b; background: #fff; }
+    button:hover { background: #f1f5f9; }
+    .status-log { margin-top: 10px; font-family: monospace; font-size: 13px; background: #0f172a; color: #38bdf8; padding: 8px; border-radius: 4px; min-height: 40px; white-space: pre-wrap; }
+    img { display: block; margin-top: 10px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h2>HTTP Cache Behavior Test Suite</h2>
+  <p>Open <strong>DevTools &gt; Network tab</strong> (ensure <em>Disable cache</em> is <strong>unchecked</strong>) to observe requests, status codes, and cache storage indicators.</p>
+
+  <div class="grid">
+    <!-- Test 1 -->
+    <div class="card">
+      <h3>1. Cache-Control: max-age</h3>
+      <p>Resource is fresh for 30s. Subsequent requests within 30s should be served directly from memory or disk cache.</p>
+      <button onclick="testFetch('/asset/max-age.css', 'log-maxage')">Fetch CSS (max-age=30)</button>
+      <div id="log-maxage" class="status-log">Status: Idle</div>
+    </div>
+
+    <!-- Test 2 -->
+    <div class="card">
+      <h3>2. Expires</h3>
+      <p>Uses an absolute expiry date 20s in the future. Repeated requests will be cached until that time passes.</p>
+      <button onclick="loadImage('/asset/expires-demo.svg', 'img-expires', 'log-expires')">Load SVG (Expires)</button>
+      <img id="img-expires" width="220" height="70" alt="Expires Test Image" />
+      <div id="log-expires" class="status-log">Status: Idle</div>
+    </div>
+
+    <!-- Test 3 -->
+    <div class="card">
+      <h3>3. ETag (If-None-Match)</h3>
+      <p>Uses <code>no-cache</code> with an ETag hash. Revalidates every time; should yield <strong>304 Not Modified</strong>.</p>
+      <button onclick="loadImage('/asset/etag-demo.svg', 'img-etag', 'log-etag')">Load SVG (ETag)</button>
+      <img id="img-etag" width="220" height="70" alt="ETag Test Image" />
+      <div id="log-etag" class="status-log">Status: Idle</div>
+    </div>
+
+    <!-- Test 4 -->
+    <div class="card">
+      <h3>4. Last-Modified</h3>
+      <p>Uses <code>no-cache</code> with a fixed timestamp. Sends <code>If-Modified-Since</code> on follow-up requests, triggering a <strong>304</strong>.</p>
+      <button onclick="testFetch('/asset/last-modified.css', 'log-lastmodified')">Fetch CSS (Last-Modified)</button>
+      <div id="log-lastmodified" class="status-log">Status: Idle</div>
+    </div>
+
+    <!-- Test 5 -->
+    <div class="card">
+      <h3>5. Cache-Control: no-store</h3>
+      <p>Forces the browser to never cache the asset. Always returns <strong>200 OK</strong> with freshly generated content.</p>
+      <button onclick="loadImage('/asset/no-store.svg', 'img-nostore', 'log-nostore')">Load SVG (no-store)</button>
+      <img id="img-nostore" width="220" height="70" alt="No-store Test Image" />
+      <div id="log-nostore" class="status-log">Status: Idle</div>
+    </div>
+  </div>
+
+  <script>
+    async function testFetch(url, logId) {
+      const log = document.getElementById(logId);
+      const start = performance.now();
+      try {
+        const response = await fetch(url);
+        const duration = Math.round(performance.now() - start);
+        log.textContent = `Status: ${response.status} ${response.statusText}\nTime: ${duration}ms\nCache-Control: ${response.headers.get('cache-control') || 'none'}\nETag: ${response.headers.get('etag') || 'none'}`;
+      } catch (err) {
+        log.textContent = `Error: ${err.message}`;
+      }
+    }
+
+    function loadImage(url, imgId, logId) {
+      const img = document.getElementById(imgId);
+      const log = document.getElementById(logId);
+      const start = performance.now();
+
+      // Trigger resource fetch via DOM Image
+      img.onload = () => {
+        const duration = Math.round(performance.now() - start);
+        log.textContent = `Image loaded successfully in ${duration}ms.\nCheck DevTools Network tab for Status & Size.`;
+      };
+      img.onerror = () => {
+        log.textContent = 'Error loading image.';
+      };
+
+      // Set src directly without cache-busting query strings so browser cache rules apply
+      img.src = url;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Express WebSocket Chat</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 500px;
+      margin: 40px auto;
+      color: #1e293b;
+    }
+
+    #messages {
+      border: 1px solid #cbd5e1;
+      height: 300px;
+      overflow-y: auto;
+      padding: 12px;
+      border-radius: 6px;
+      background: #f8fafc;
+      margin-bottom: 12px;
+    }
+
+    .msg {
+      padding: 6px 10px;
+      margin-bottom: 6px;
+      background: #e0f2fe;
+      border-radius: 6px;
+    }
+
+    .sys {
+      font-size: 13px;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+
+    form {
+      display: flex;
+      gap: 8px;
+    }
+
+    input {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+    }
+
+    button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      background: #0284c7;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <h2>Simple WebSocket Chat</h2>
+  <div id="messages"></div>
+
+  <form id="chat-form">
+    <input id="username" type="text" placeholder="Name" value="User" style="max-width: 100px;" required />
+    <input id="msg-input" type="text" placeholder="Type a message..." autocomplete="off" required />
+    <button type="submit">Send</button>
+  </form>
+
+  <script>
+    const messagesDiv = document.getElementById('messages');
+    const form = document.getElementById('chat-form');
+    const usernameInput = document.getElementById('username');
+    const msgInput = document.getElementById('msg-input');
+
+    // Connect to the WebSocket server on the same host/port
+    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const socket = new WebSocket(`${protocol}//${location.host}`);
+
+    function addLine(text, className) {
+      const div = document.createElement('div');
+      div.className = className;
+      div.textContent = text;
+      messagesDiv.appendChild(div);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    socket.addEventListener('open', () => addLine('Connected to chat.', 'sys'));
+    socket.addEventListener('close', () => addLine('Disconnected from chat.', 'sys'));
+
+    socket.addEventListener('message', (event) => {
+      addLine(event.data, 'msg');
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (socket.readyState === WebSocket.OPEN && msgInput.value.trim()) {
+        socket.send(`${usernameInput.value.trim()}: ${msgInput.value.trim()}`);
+        msgInput.value = '';
+      }
+    });
+  </script>
+</body>
+
+</html>

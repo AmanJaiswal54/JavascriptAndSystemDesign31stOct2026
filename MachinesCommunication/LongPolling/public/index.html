@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Express Long Polling Demo</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 640px;
+      margin: 40px auto;
+      line-height: 1.6;
+      color: #1e293b;
+    }
+
+    .panel {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 20px;
+      background: #f8fafc;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    input {
+      padding: 8px;
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      flex: 1;
+      min-width: 180px;
+    }
+
+    button {
+      padding: 8px 14px;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid #64748b;
+      background: #fff;
+      font-weight: 600;
+    }
+
+    button:hover {
+      background: #e2e8f0;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .waiting {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .stopped {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    pre {
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 14px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-size: 13px;
+      max-height: 260px;
+    }
+  </style>
+</head>
+
+<body>
+  <h2>Long Polling Monitor</h2>
+  <div class="panel">
+    <p>Connection Status: <span id="status-badge" class="badge waiting">WAITING FOR SERVER EVENT...</span></p>
+
+    <div class="controls">
+      <button onclick="startLongPoll()">Start</button>
+      <button onclick="stopLongPoll()">Stop</button>
+      <input id="msg-input" type="text" placeholder="Custom event message..." />
+      <button onclick="triggerServerEvent()">Push Server Event</button>
+    </div>
+
+    <h3>Event Log:</h3>
+    <pre id="output">Initializing connection...</pre>
+  </div>
+
+  <script>
+    let isRunning = false;
+    let currentVersion = 0;
+    let abortController = null;
+
+    const output = document.getElementById('output');
+    const badge = document.getElementById('status-badge');
+
+    function appendLog(text) {
+      const time = new Date().toLocaleTimeString();
+      output.textContent = `[${time}] ${text}\n` + output.textContent;
+    }
+
+    async function pollLoop() {
+      while (isRunning) {
+        abortController = new AbortController();
+        badge.textContent = 'WAITING (Connection held open...)';
+        badge.className = 'badge waiting';
+
+        try {
+          const res = await fetch(`/long-poll?version=${currentVersion}`, {
+            signal: abortController.signal,
+          });
+
+          if (res.status === 204) {
+            appendLog('Server timeout (204) — reconnecting immediately...');
+            continue;
+          }
+
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+          const data = await res.json();
+          currentVersion = data.version;
+          appendLog(`Received v${data.version}: "${data.message}"`);
+        } catch (err) {
+          if (err.name === 'AbortError') {
+            appendLog('Polling aborted by user.');
+            break;
+          }
+          appendLog(`Error: ${err.message} — retrying in 3s...`);
+          await new Promise((r) => setTimeout(r, 3000));
+        }
+      }
+    }
+
+    function startLongPoll() {
+      if (isRunning) return;
+      isRunning = true;
+      pollLoop();
+    }
+
+    function stopLongPoll() {
+      isRunning = false;
+      if (abortController) abortController.abort();
+      badge.textContent = 'STOPPED';
+      badge.className = 'badge stopped';
+    }
+
+    async function triggerServerEvent() {
+      const input = document.getElementById('msg-input');
+      const message = input.value.trim();
+      input.value = '';
+
+      await fetch('/trigger', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message }),
+      });
+    }
+
+    startLongPoll();
+  </script>
+</body>
+
+</html>

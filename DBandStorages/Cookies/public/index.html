@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cookie Attributes Test</title>
+  <style>
+    body { font-family: sans-serif; margin: 40px; line-height: 1.6; }
+    button { margin: 5px 5px 15px 0; padding: 8px 14px; cursor: pointer; }
+    pre { background: #f4f4f4; padding: 12px; border-radius: 4px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h2>Cookie Attributes Tester</h2>
+  <div>
+    <button onclick="setCookies()">1. Set Cookies</button>
+    <button onclick="readFromJS()">2. Read `document.cookie` (JS)</button>
+    <button onclick="readFromServer()">3. Check Server Received</button>
+    <button onclick="clearCookies()">4. Clear Cookies</button>
+  </div>
+
+  <h3>Output:</h3>
+  <pre id="output">Click an action above to see results...</pre>
+
+  <script>
+    const output = document.getElementById('output');
+
+    async function setCookies() {
+      const res = await fetch('/set-cookies');
+      const data = await res.json();
+      output.textContent = JSON.stringify(data, null, 2);
+    }
+
+    function readFromJS() {
+      output.textContent = "document.cookie contents:\n\n" + (document.cookie || "[No accessible cookies found]");
+    }
+
+    async function readFromServer() {
+      const res = await fetch('/read-cookies');
+      const data = await res.json();
+      output.textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function clearCookies() {
+      const res = await fetch('/clear-cookies');
+      const data = await res.json();
+      output.textContent = JSON.stringify(data, null, 2);
+    }
+  </script>
+</body>
+</html>

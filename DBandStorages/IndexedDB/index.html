@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>IndexedDB Complete Example</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 40px auto; line-height: 1.5; }
+    button { margin: 4px; padding: 6px 12px; cursor: pointer; }
+    pre { background: #f4f4f4; padding: 12px; border-radius: 4px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h2>IndexedDB User Manager</h2>
+  <div>
+    <button onclick="handleCreate()">1. Add Users</button>
+    <button onclick="handleReadAll()">2. Read All</button>
+    <button onclick="handleGetById(1)">3. Get ID = 1</button>
+    <button onclick="handleFindByEmail('jane@example.com')">4. Find by Email Index</button>
+    <button onclick="handleUpdate(8)">5. Update ID = 1</button>
+    <button onclick="handleDelete(6)">6. Delete ID = 2</button>
+  </div>
+
+  <h3>Console Output:</h3>
+  <pre id="output">Click an action above to see results...</pre>
+
+  <script>
+    const DB_NAME = 'UserDatabase';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'users';
+
+    const output = document.getElementById('output');
+    function log(msg) {
+      output.textContent = typeof msg === 'object' ? JSON.stringify(msg, null, 2) : msg;
+      console.log(msg);
+    }
+
+    // --- 1. Open Database & Upgrade Handler ---
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const request = window.indexedDB.open(DB_NAME, DB_VERSION);
+
+        // Runs ONLY when database is created or version increments
+        request.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            // keyPath: 'id' acts as the primary key; autoIncrement automatically assigns 1, 2, 3...
+            const store = db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+            
+            // Create indexes for fast lookup
+            store.createIndex('email', 'email', { unique: true });
+            store.createIndex('name', 'name', { unique: false });
+          }
+        };
+
+        request.onsuccess = (event) => resolve(event.target.result);
+        request.onerror = (event) => reject(`Database error: ${event.target.error}`);
+      });
+    }
+
+    // --- 2. Helper: Run a transaction on an Object Store ---
+    async function getStore(mode) {
+      const db = await openDB();
+      const tx = db.transaction(STORE_NAME, mode);
+      return tx.objectStore(STORE_NAME);
+    }
+
+    // --- 3. CRUD Operations ---
+
+    // CREATE (Add)
+    async function addUser(user) {
+      const store = await getStore('readwrite');
+      return new Promise((resolve, reject) => {
+        const request = store.add(user); // Fails if unique index violated
+        request.onsuccess = () => resolve({ id: request.result, ...user });
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    // READ (Get single record by primary key)
+    async function getUserById(id) {
+      const store = await getStore('readonly');
+      return new Promise((resolve, reject) => {
+        const request = store.get(id);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    // READ (Search using an Index)
+    async function getUserByEmail(email) {
+      const store = await getStore('readonly');
+      const index = store.index('email');
+      return new Promise((resolve, reject) => {
+        const request = index.get(email);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    // READ ALL (Get every record)
+    async function getAllUsers() {
+      const store = await getStore('readonly');
+      return new Promise((resolve, reject) => {
+        const request = store.getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    // UPDATE (Put replaces existing by keyPath or inserts if new)
+    async function updateUser(user) {
+      const store = await getStore('readwrite');
+      return new Promise((resolve, reject) => {
+        const request = store.put(user);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    // DELETE (Remove single item by key)
+    async function deleteUser(id) {
+      const store = await getStore('readwrite');
+      return new Promise((resolve, reject) => {
+        const request = store.delete(id);
+        request.onsuccess = () => resolve(`Record ${id} deleted successfully`);
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    // --- 4. UI Trigger Handlers ---
+
+    async function handleCreate() {
+      try {
+        const user1 = await addUser({ name: 'John Doe', email: 'john@example.com', role: 'admin' });
+        const user2 = await addUser({ name: 'Jane Smith', email: 'jane@example.com', role: 'user' });
+        log({ message: 'Users added successfully', records: [user1, user2] });
+      } catch (err) {
+        log(`Error: ${err.message || err}`);
+      }
+    }
+
+    async function handleReadAll() {
+      const users = await getAllUsers();
+      log(users.length ? users : 'Database is currently empty.');
+    }
+
+    async function handleGetById(id) {
+      const user = await getUserById(id);
+      log(user ? user : `No record found with ID = ${id}`);
+    }
+
+    async function handleFindByEmail(email) {
+      const user = await getUserByEmail(email);
+      log(user ? user : `No record found with email = ${email}`);
+    }
+
+    async function handleUpdate(id) {
+      const existing = await getUserById(id);
+      if (!existing) return log(`Cannot update: record with ID ${id} not found.`);
+
+      existing.name = 'John Doe (Updated)';
+      existing.role = 'superadmin';
+
+      await updateUser(existing);
+      log({ message: `User ${id} updated`, updatedData: existing });
+    }
+
+    async function handleDelete(id) {
+      const result = await deleteUser(id);
+      log(result);
+    }
+  </script>
+</body>
+</html>
