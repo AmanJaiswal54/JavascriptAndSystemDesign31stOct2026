@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Commerce Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>Storefront Dashboard</h1>
+        <p class="subtitle" id="product-count">Loading products...</p>
+      </div>
+
+      <div class="controls">
+        <div class="sort-dropdown" id="sort-dropdown">
+          <button
+            type="button"
+            class="sort-trigger"
+            id="sort-trigger"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+          >
+            <span id="sort-label">Sort: Featured</span>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </button>
+
+          <ul class="sort-menu" id="sort-menu" role="listbox" aria-label="Sort products">
+            <li role="option" aria-selected="false">
+              <button type="button" class="sort-option" data-sort="price-asc">
+                Price: Low to High
+              </button>
+            </li>
+            <li role="option" aria-selected="false">
+              <button type="button" class="sort-option" data-sort="price-desc">
+                Price: High to Low
+              </button>
+            </li>
+            <li role="option" aria-selected="false">
+              <button type="button" class="sort-option" data-sort="rating-desc">
+                Top Rated
+              </button>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="status-message" class="status-message" role="status">
+      Fetching products from DummyJSON...
+    </div>
+
+    <section id="product-grid" class="product-grid" aria-live="polite"></section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

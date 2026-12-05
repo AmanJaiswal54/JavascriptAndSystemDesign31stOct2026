@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Details</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>Product Details</h1>
+        <p class="subtitle" id="breadcrumb-category">Loading...</p>
+      </div>
+
+      <div class="controls">
+        <a href="index.html" class="sort-trigger" id="back-link">← Back to Dashboard</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="status-message" class="status-message" role="status">
+      Loading product details...
+    </div>
+
+    <section id="product-detail" class="product-detail" aria-live="polite"></section>
+  </main>
+
+  <script src="product.js"></script>
+</body>
+</html>
