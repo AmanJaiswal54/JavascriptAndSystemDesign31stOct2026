@@ -1,8 +1,6 @@
 // Closure: fn bundled together with its lexical scope
 // inner fn retains the access of parent function lexical scope even when outer fn executed.
 
-const { useState } = require("react");
-
 // function outer (y) {
 //     let x = 3;
 //     let z = 20;
@@ -108,6 +106,8 @@ const { useState } = require("react");
 // flipkart.com?product=iphone -> iphone json response 20 obj
 
 
+// Least Recent Use [LRU Cache]
+// FIFO
 
 // Async
 // // Browser
